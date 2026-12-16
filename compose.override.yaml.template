@@ -112,6 +112,8 @@ include:
   # - radarr/compose.gatus-private.yaml
   # - sabnzbd/compose.yaml #                | download    | NNTP downloader |
   # - sabnzbd/compose.gatus-private.yaml
+  # - samba/compose.yaml #                 | tools       | Windows file sharing (SMB) |
+  # - samba/compose.gatus-private.yaml
   # - scrutiny/compose.yaml #               | information | S.M.A.R.T. information |
   # - scrutiny/compose.gatus-private.yaml
   # - seerr/compose.yaml #                  | information | Media requests and issue tracking |

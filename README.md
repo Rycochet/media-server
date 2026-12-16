@@ -119,6 +119,26 @@ When `nextcloud` is turned on it asks for the API key (NC-Token) that the homepa
 
 `ups-power` watches a UPS through NUT. On battery it pauses the containers that use the most power, hibernates the server before the battery runs out, and unpauses them once the power has been back for a while. It runs on the host itself rather than in Docker. See [ups-power/README.md](ups-power/README.md) for setting it up and a plan for testing it.
 
+### File sharing
+
+`samba` shares one folder (`SAMBA_PATH`) with Windows, macOS and Linux, logging in as `SAMBA_USER` with `SAMBA_PASSWORD`. New files and folders can be read and written by anyone, and are owned by `PUID` and `PGID`. The users and shares are in `samba/config/config.yml`, which can be changed to add more (see [crazymax/samba](https://github.com/crazy-max/docker-samba)).
+
+It uses the host's network rather than `internal` and `external`, so Windows can find the server by name (with LLMNR and WS-Discovery) and macOS and Linux can find it as `<hostname>.local`. Samba on the host must be turned off first, as both want port 445:
+
+```bash
+sudo systemctl disable --now smbd nmbd
+docker compose up -d samba
+```
+
+The folder is mounted at the same path inside the container, so symlinks inside it work if they point inside it. A symlink pointing anywhere else needs that folder mounting too, in `compose.override.yaml`:
+
+```yaml
+services:
+  samba:
+    volumes:
+      - "/somewhere/else:/somewhere/else"
+```
+
 ### Updating
 
 Run `bash update.sh` to pull the latest version. Anything new in the example files is added to your `.env`, `.env.keep-alive` and `compose.override.yaml` without changing what is already there, and new services are always added commented out. A `.bak` copy is kept of any file that gets changed.
@@ -245,6 +265,7 @@ Where "SUBDOMAIN" is a tick it uses the same as the service name.
 | `qbittorrent`            | `download`    | Torrent downloader | `8080` | ✔️ |
 | `radarr`                 | `media`       | Movies | `7878` | ✔️ |
 | `sabnzbd`                | `download`    | NNTP downloader | `8085` | ✔️ |
+| `samba`                  | `tools`       | Windows file sharing (SMB) | `445` | ❌ |
 | `scrutiny`               | `information` | S.M.A.R.T. information | `8080` | ✔️ |
 | `seerr`                  | `information` | Media requests and issue tracking | `5055` | `ask` |
 | `sonarr`                 | `media`       | TV Shows | `8989` | ✔️ |

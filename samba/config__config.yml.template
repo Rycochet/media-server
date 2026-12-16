@@ -1,0 +1,28 @@
+# Samba users and shares, see https://github.com/crazy-max/docker-samba
+# ${NAME} values come from the container's environment, set in .env
+
+auth:
+  - user: "${SAMBA_USER}"
+    group: "${SAMBA_USER}"
+    uid: "${PUID}"
+    gid: "${PGID}"
+    password_file: "/run/secrets/samba_password"
+
+global:
+  - "force user = ${SAMBA_USER}"
+  - "force group = ${SAMBA_USER}"
+
+share:
+  - name: "${SAMBA_SHARE}"
+    path: "${SAMBA_PATH}"
+    browsable: "yes"
+    readonly: "no"
+    guestok: "no"
+    validusers: "${SAMBA_USER}"
+    writelist: "${SAMBA_USER}"
+    options:
+      # Anyone can read and write new files and folders
+      - "create mask = 0666"
+      - "force create mode = 0000"
+      - "directory mask = 0777"
+      - "force directory mode = 0000"

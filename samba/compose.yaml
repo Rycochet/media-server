@@ -1,0 +1,55 @@
+services:
+  samba:
+    container_name: samba
+    image: ${SAMBA_IMAGE:-docker.io/crazymax/samba}:${SAMBA_IMAGE_TAG:-latest}
+    profiles: [ "${SAMBA_PROFILE:-tools}" ]
+    restart: unless-stopped
+    # Windows finds the server by name with LLMNR (wsdd2) and mDNS (avahi),
+    # which only work on the host network. Turn off any Samba on the host
+    # first, as both want port 445
+    network_mode: host
+    cap_add:
+      - "NET_ADMIN" # wsdd2
+      - "NET_RAW" # wsdd2
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "3"
+    secrets:
+      - samba_password
+    environment:
+      # Default
+      TZ: "${TZ:-Europe/London}"
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      # Used by config/config.yml
+      SAMBA_PATH: "${SAMBA_PATH:?Set SAMBA_PATH to the folder to share}"
+      SAMBA_SHARE: "${SAMBA_SHARE:-media}"
+      SAMBA_USER: "${SAMBA_USER:?Set SAMBA_USER to the user name to log in with}"
+      # Image
+      SAMBA_HOSTS_ALLOW: "${SAMBA_HOSTS_ALLOW:-}" # Empty is all private addresses
+      SAMBA_WORKGROUP: "${SAMBA_WORKGROUP:-}" # Empty is WORKGROUP
+      WSDD2_ENABLE: "1"
+      WSDD2_INTERFACE: "${SAMBA_INTERFACE:-}"
+      AVAHI_ENABLE: "1"
+      AVAHI_INTERFACES: "${SAMBA_INTERFACE:-}"
+    volumes:
+      - "./config:/data"
+      # The same path as on the host, so absolute symlinks inside it still work
+      - "${SAMBA_PATH:?Set SAMBA_PATH to the folder to share}:${SAMBA_PATH:?Set SAMBA_PATH to the folder to share}"
+    labels:
+      deunhealth.restart.on.unhealthy: "true"
+      homepage.group: "Tools"
+      homepage.name: "Samba"
+      homepage.icon: "samba.png"
+      homepage.description: "Windows file sharing"
+      traefik.enable: "false"
+    healthcheck:
+      start_period: "30s"
+      # The image's own healthcheck lists the shares with smbclient
+
+secrets:
+  samba_password:
+    name: samba_password
+    file: "../.secret.SAMBA_PASSWORD.txt"

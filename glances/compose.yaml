@@ -46,13 +46,10 @@ services:
       homepage.description: "System Status"
       homepage.widget.type: "glances"
       homepage.widget.url: "http://glances.internal:61208"
-      homepage.widget.version: "4"
+      homepage.widget.version: "5"
       homepage.widget.metric: "containers"
       socket-proxy.allow.get: '(/v1\.[0-9]+)?/(version|containers/(json|[^/]+/(json|stats))|images/.+/json)'
       traefik.enable: "true"
       traefik.http.routers.glances.rule: "Host(`${GLANCES_SUBDOMAIN:-glances}.${DOMAIN}`)"
       traefik.http.routers.glances.middlewares: "${USE_CORS:+cors,}tinyauth,error-pages"
       traefik.http.services.glances.loadbalancer.server.port: "61208"
-    healthcheck:
-      start_period: "30s"
-      test: "curl --connect-timeout 5 --silent --show-error --fail http://127.0.0.1:61208/api/4/status"

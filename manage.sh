@@ -259,7 +259,7 @@ random_secret() {
 
 # Fill in "<random>" and "<insert ...>" values for a service
 fill_placeholders() {
-    local line key value pattern='^([A-Za-z_][A-Za-z0-9_]*)="?(<[^>]*>)"?$'
+    local line key value check pattern='^([A-Za-z_][A-Za-z0-9_]*)="?(<[^>]*>)"?$'
     [ -f "$ENV_FILE" ] || return 0
     # The list is read from another file descriptor, so the questions can read from the user
     while IFS= read -r line <&3; do
@@ -272,8 +272,16 @@ fill_placeholders() {
         elif [ "$AUTO_YES" -eq 0 ]; then
             echo "$key needs a value (${value:1:-1})."
             if [[ "$key" == *PASSWORD* ]]; then
-                read -r -s -p "Type it here, or leave it empty to do it later: " value || value=""
-                echo
+                # Hidden, so ask twice in case of a typo
+                while true; do
+                    read -r -s -p "Type it here, or leave it empty to do it later: " value || value=""
+                    echo
+                    [ -n "$value" ] || break
+                    read -r -s -p "Type it again to check: " check || check=""
+                    echo
+                    [ "$value" != "$check" ] || break
+                    echo "They don't match, try again."
+                done
             else
                 read -r -p "Type it here, or leave it empty to do it later: " value || value=""
             fi

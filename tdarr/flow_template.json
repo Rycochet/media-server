@@ -287,7 +287,7 @@
       "id": "C648NxNWE",
       "position": {
         "x": 1680,
-        "y": 636
+        "y": 720
       },
       "fpEnabled": true
     },
@@ -475,7 +475,7 @@
       "id": "I7odXwHs0",
       "position": {
         "x": 516,
-        "y": 492
+        "y": 480
       },
       "fpEnabled": true
     },
@@ -487,7 +487,7 @@
       "id": "zkFgIyoMO",
       "position": {
         "x": 852,
-        "y": 492
+        "y": 516
       },
       "fpEnabled": true
     },
@@ -604,7 +604,7 @@
       "id": "BdFekOiO4",
       "position": {
         "x": 684,
-        "y": 492
+        "y": 480
       },
       "fpEnabled": true
     },
@@ -903,7 +903,7 @@
       },
       "fpEnabled": true,
       "inputsDB": {
-        "inputArguments": "-metadata NORMALISED=yes"
+        "outputArguments": "-metadata NORMALISED=yes"
       }
     },
     {
@@ -944,7 +944,7 @@
       "id": "EFdiI-AJz",
       "position": {
         "x": 1800,
-        "y": 588
+        "y": 648
       },
       "fpEnabled": true,
       "inputsDB": {
@@ -960,8 +960,8 @@
       "version": "1.0.0",
       "id": "v8qkuwl3s",
       "position": {
-        "x": 768,
-        "y": 520
+        "x": 852,
+        "y": 480
       },
       "fpEnabled": true,
       "inputsDB": {}
@@ -973,7 +973,7 @@
       "version": "1.0.0",
       "id": "epp85kdru",
       "position": {
-        "x": 1920,
+        "x": 1800,
         "y": 588
       },
       "fpEnabled": true,
@@ -986,14 +986,31 @@
       "version": "3.0.0",
       "id": "1hkhn3rgh",
       "position": {
-        "x": 2040,
-        "y": 640
+        "x": 1896,
+        "y": 672
       },
       "fpEnabled": true,
       "inputsDB": {
         "arr_api_key": "{{{args.userVariables.library.arr_key}}}",
         "arr_host": "{{{args.userVariables.library.arr_host}}}",
         "unmonitor_after_refresh": "true"
+      }
+    },
+    {
+      "name": "Already Normalised?",
+      "sourceRepo": "Community",
+      "pluginName": "checkFlowVariable",
+      "version": "1.0.0",
+      "id": "7ro0t7ksa",
+      "position": {
+        "x": 1274,
+        "y": 452
+      },
+      "fpEnabled": true,
+      "inputsDB": {
+        "variable": "{{{args.inputFileObj.ffProbeData.format.tags.NORMALISED}}}",
+        "condition": "==",
+        "value": "yes"
       }
     }
   ],
@@ -1449,7 +1466,7 @@
     {
       "source": "IbSsXJ1k1",
       "sourceHandle": "1",
-      "target": "15FKpPOCz",
+      "target": "7ro0t7ksa",
       "targetHandle": null,
       "id": "b6hOz41fd"
     },
@@ -1886,6 +1903,20 @@
       "target": "C648NxNWE",
       "targetHandle": null,
       "id": "acnk2cocd"
+    },
+    {
+      "source": "7ro0t7ksa",
+      "sourceHandle": "1",
+      "target": "AxXpPdMWT",
+      "targetHandle": null,
+      "id": "ratw88up5"
+    },
+    {
+      "source": "7ro0t7ksa",
+      "sourceHandle": "2",
+      "target": "15FKpPOCz",
+      "targetHandle": null,
+      "id": "h4jc7efoe"
     }
   ]
 }

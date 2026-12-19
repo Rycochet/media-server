@@ -57,6 +57,8 @@ services:
       - "/etc/localtime:/etc/localtime:ro"
       - "./config:/var/www/html"
       - "${PATH_NEXTCLOUD:-./data}:/var/www/html/data"
+      # Creates the database before the first install, which Nextcloud 34 fails to do itself
+      - "./pre-installation.sh:/docker-entrypoint-hooks.d/pre-installation/create-database.sh:ro"
     labels:
       com.centurylinklabs.watchtower.monitor-only: "true"
       dev.dozzle.url: "https://${NEXTCLOUD_SUBDOMAIN:-nextcloud}.${DOMAIN}/"

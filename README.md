@@ -121,7 +121,7 @@ Nextcloud can also log users in through tinyauth, which then acts as its OpenID 
 ./manage.sh run nextcloud oidc
 ```
 
-Users are named from their tinyauth username and created the first time they log in. The password login stays too, so the local admin still works. The sync clients log in through the browser, but WebDAV needs an app password (Personal settings -> Security).
+Users are named from their tinyauth username and created the first time they log in. Only users in the `cloud` group (or `NEXTCLOUD_OIDC_GROUP`) can log in this way, so it needs a login that passes on groups, like lldap users through pocket-id. A Google login has no groups, so it is refused. The password login stays too, so the local admin still works. The sync clients log in through the browser, but WebDAV needs an app password (Personal settings -> Security).
 
 ### Riding out power cuts
 

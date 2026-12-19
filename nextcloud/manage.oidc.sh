@@ -11,8 +11,10 @@
 # points it at tinyauth. Running it again updates the settings in place.
 #
 # Users are named from tinyauth's preferred_username and created the first time
-# they log in. The password login stays, so the local admin still works. Sync
-# clients log in through the browser, WebDAV needs an app password.
+# they log in. Only users in the NEXTCLOUD_OIDC_GROUP group ("cloud" if it isn't
+# set) can log in this way, so it needs a login that sends groups, like lldap
+# users through pocket-id. The password login stays, so the local admin still
+# works. Sync clients log in through the browser, WebDAV needs an app password.
 
 # shellcheck source=/dev/null
 source "$MANAGE_SH"
@@ -47,6 +49,10 @@ container_running tinyauth || die "tinyauth isn't running, start it first."
 domain=$(env_value DOMAIN)
 [ -n "$domain" ] || die "DOMAIN isn't set in $ENV_FILE."
 tinyauth_url="https://$(env_value TINYAUTH_SUBDOMAIN | sed 's/^$/tinyauth/').$domain"
+group=$(env_value NEXTCLOUD_OIDC_GROUP)
+group=${group:-cloud}
+# Escaped for the regex, so the name has to match exactly
+group_regex="/^$(printf '%s' "$group" | sed 's/[][\/.^$*+?(){}|-]/\\&/g')\$/"
 
 # The client ID and secret, made the same way as "tinyauth oidc create" does
 client_id=$(env_value TINYAUTH_NEXTCLOUD_CLIENT_ID)
@@ -92,10 +98,15 @@ occ user_oidc:provider tinyauth \
     --mapping-uid=preferred_username \
     --mapping-display-name=name \
     --mapping-email=email \
+    --group-provisioning=1 \
+    --mapping-groups=groups \
+    --group-whitelist-regex="$group_regex" \
+    --group-restrict-login-to-whitelist=1 \
     >/dev/null || die "Could not set up the tinyauth provider in Nextcloud."
 
 # Keep the password login next to the tinyauth button
 occ config:app:set --type=string --value=1 user_oidc allow_multiple_user_backends >/dev/null ||
     warn "Could not keep the password login turned on."
 
-echo "Done. The Nextcloud login page now has a button to log in with tinyauth."
+echo "Done. The Nextcloud login page now has a button to log in with tinyauth,"
+echo "for users in the \"$group\" group."

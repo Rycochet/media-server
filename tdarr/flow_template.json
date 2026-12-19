@@ -287,7 +287,7 @@
       "id": "C648NxNWE",
       "position": {
         "x": 1680,
-        "y": 720
+        "y": 768
       },
       "fpEnabled": true
     },
@@ -352,7 +352,7 @@
       "fpEnabled": true
     },
     {
-      "name": "Variables:\n\n`hires` = `true` (1080p)\n`arr` = `sonarr` / `radarr` (notification type)\n`arr_host` = `http://sonarr.internal:8989`\n`arr_key` = `1a2b3c...`\n",
+      "name": "Variables:\n\n`hires` = `true` (1080p)\n`arr` = `sonarr` / `radarr` (notification type)\n`arr_host` = `http://sonarr.internal:8989`\n`arr_key` = `1a2b3c...`\n\nNode Tags:\n\n`mapped` = can see the library\n`local` = can reach Sonarr / Radarr\n",
       "sourceRepo": "Community",
       "pluginName": "comment",
       "version": "1.0.0",
@@ -371,7 +371,7 @@
       "id": "FMCEzrc3i",
       "position": {
         "x": 1680,
-        "y": 528
+        "y": 576
       },
       "fpEnabled": true,
       "inputsDB": {
@@ -823,7 +823,7 @@
       "id": "jShSATyqX",
       "position": {
         "x": 1680,
-        "y": 420
+        "y": 468
       },
       "fpEnabled": true,
       "inputsDB": {
@@ -926,7 +926,7 @@
       "id": "7JZXbacFq",
       "position": {
         "x": 1800,
-        "y": 480
+        "y": 528
       },
       "fpEnabled": true,
       "inputsDB": {
@@ -944,7 +944,7 @@
       "id": "EFdiI-AJz",
       "position": {
         "x": 1800,
-        "y": 648
+        "y": 696
       },
       "fpEnabled": true,
       "inputsDB": {
@@ -974,7 +974,7 @@
       "id": "epp85kdru",
       "position": {
         "x": 1800,
-        "y": 588
+        "y": 636
       },
       "fpEnabled": true,
       "inputsDB": {}
@@ -987,7 +987,7 @@
       "id": "1hkhn3rgh",
       "position": {
         "x": 1896,
-        "y": 672
+        "y": 720
       },
       "fpEnabled": true,
       "inputsDB": {
@@ -1011,6 +1011,21 @@
         "variable": "{{{args.inputFileObj.ffProbeData.format.tags.NORMALISED}}}",
         "condition": "==",
         "value": "yes"
+      }
+    },
+    {
+      "name": "Tags: Worker Type: local",
+      "sourceRepo": "Community",
+      "pluginName": "tagsWorkerType",
+      "version": "1.0.0",
+      "id": "Lq7rN2xTa",
+      "position": {
+        "x": 1680,
+        "y": 420
+      },
+      "fpEnabled": true,
+      "inputsDB": {
+        "requiredNodeTags": "local"
       }
     }
   ],
@@ -1186,7 +1201,7 @@
     {
       "source": "cWxzQPJmQ",
       "sourceHandle": "1",
-      "target": "jShSATyqX",
+      "target": "Lq7rN2xTa",
       "targetHandle": null,
       "id": "QQmwaNnSa"
     },
@@ -1917,6 +1932,13 @@
       "target": "15FKpPOCz",
       "targetHandle": null,
       "id": "h4jc7efoe"
+    },
+    {
+      "source": "Lq7rN2xTa",
+      "sourceHandle": "1",
+      "target": "jShSATyqX",
+      "targetHandle": null,
+      "id": "Vb3kP9mWz"
     }
   ]
 }

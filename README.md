@@ -115,6 +115,14 @@ When `nextcloud` is turned on it asks for the API key (NC-Token) that the homepa
 ./manage.sh run nextcloud api-key
 ```
 
+Nextcloud can also log users in through tinyauth, which then acts as its OpenID Connect provider. Once Nextcloud has finished its first start, run this. It makes the client ID and secret, turns on `tinyauth/compose.nextcloud.yaml`, restarts tinyauth, and installs and sets up Nextcloud's `user_oidc` app (run it again to put the settings back):
+
+```bash
+./manage.sh run nextcloud oidc
+```
+
+Users are named from their tinyauth username and created the first time they log in. The password login stays too, so the local admin still works. The sync clients log in through the browser, but WebDAV needs an app password (Personal settings -> Security).
+
 ### Riding out power cuts
 
 `ups-power` watches a UPS through NUT. On battery it pauses the containers that use the most power, hibernates the server before the battery runs out, and unpauses them once the power has been back for a while. It runs on the host itself rather than in Docker. See [ups-power/README.md](ups-power/README.md) for setting it up and a plan for testing it.

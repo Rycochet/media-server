@@ -1,0 +1,16 @@
+# Log in to Nextcloud through tinyauth, with tinyauth as its OpenID Connect provider.
+# Set up with: ./manage.sh run nextcloud oidc
+services:
+  tinyauth:
+    secrets:
+      - tinyauth_nextcloud_client_secret
+    environment:
+      TINYAUTH_OIDC_CLIENTS_NEXTCLOUD_CLIENTID: "${TINYAUTH_NEXTCLOUD_CLIENT_ID:?Run ./manage.sh run nextcloud oidc to set TINYAUTH_NEXTCLOUD_CLIENT_ID}"
+      TINYAUTH_OIDC_CLIENTS_NEXTCLOUD_CLIENTSECRETFILE: "/run/secrets/tinyauth_nextcloud_client_secret"
+      TINYAUTH_OIDC_CLIENTS_NEXTCLOUD_TRUSTEDREDIRECTURIS: "https://${NEXTCLOUD_SUBDOMAIN:-nextcloud}.${DOMAIN}/apps/user_oidc/code,https://${NEXTCLOUD_SUBDOMAIN:-nextcloud}.${DOMAIN}/index.php/apps/user_oidc/code"
+      TINYAUTH_OIDC_CLIENTS_NEXTCLOUD_NAME: "Nextcloud"
+
+secrets:
+  tinyauth_nextcloud_client_secret:
+    name: tinyauth_nextcloud_client_secret
+    file: "../.secret.TINYAUTH_NEXTCLOUD_CLIENT_SECRET.txt"

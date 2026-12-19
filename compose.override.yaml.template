@@ -141,6 +141,7 @@ include:
   # - tinyauth/compose.foundryvtt.yaml
   # - tinyauth/compose.github.yaml
   # - tinyauth/compose.google.yaml
+  # - tinyauth/compose.nextcloud.yaml
   # - tinyauth/compose.oauth.yaml
   # - tinyauth/compose.open-webui.yaml
   # - tinyauth/compose.gatus-private.yaml

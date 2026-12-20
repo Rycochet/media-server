@@ -123,6 +123,14 @@ Nextcloud can also log users in through tinyauth, which then acts as its OpenID 
 
 Users are named from their tinyauth username and created the first time they log in. Only users in the `cloud` group (or `NEXTCLOUD_OIDC_GROUP`) can log in this way, so it needs a login that passes on groups, like lldap users through pocket-id. A Google login has no groups, so it is refused. The password login stays too, so the local admin still works. The sync clients log in through the browser, but WebDAV needs an app password (Personal settings -> Security).
 
+Tracearr can log users in through tinyauth the same way. Run this to make the client ID and secret, turn on `tinyauth/compose.tracearr.yaml` and restart tinyauth and Tracearr, then turn on single sign-on in Tracearr (Settings -> Access -> Sign-in):
+
+```bash
+./manage.sh run tracearr oidc
+```
+
+Tracearr can't limit logins to a group, so tinyauth only lets users in the `emby_user` group (or `TRACEARR_OIDC_GROUP`) reach Tracearr at all, which also needs a login that passes on groups. Tracearr doesn't create users: it signs in people it already knows from the media servers, matched by email or username, and the owner is matched by the email set in Tracearr. Logging out of Tracearr doesn't log out of tinyauth.
+
 ### Riding out power cuts
 
 `ups-power` watches a UPS through NUT. On battery it pauses the containers that use the most power, hibernates the server before the battery runs out, and unpauses them once the power has been back for a while. It runs on the host itself rather than in Docker. See [ups-power/README.md](ups-power/README.md) for setting it up and a plan for testing it.

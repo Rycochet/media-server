@@ -144,6 +144,7 @@ include:
   # - tinyauth/compose.nextcloud.yaml
   # - tinyauth/compose.oauth.yaml
   # - tinyauth/compose.open-webui.yaml
+  # - tinyauth/compose.tracearr.yaml
   # - tinyauth/compose.gatus-private.yaml
   # - titlecardmaker/compose.yaml #         | quality     | Episode thumbnails for Plex |
   # - titlecardmaker/compose.gatus-private.yaml

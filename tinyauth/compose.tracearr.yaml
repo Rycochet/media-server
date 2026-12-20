@@ -1,0 +1,33 @@
+# Log in to Tracearr through tinyauth, with tinyauth as its OpenID Connect provider.
+# Only the TRACEARR_OIDC_GROUP group ("emby_user" if it isn't set) gets through.
+# Set up with: ./manage.sh run tracearr oidc
+services:
+  tinyauth:
+    secrets:
+      - tinyauth_tracearr_client_secret
+    environment:
+      TINYAUTH_OIDC_CLIENTS_TRACEARR_CLIENTID: "${TINYAUTH_TRACEARR_CLIENT_ID:?Run ./manage.sh run tracearr oidc to set TINYAUTH_TRACEARR_CLIENT_ID}"
+      TINYAUTH_OIDC_CLIENTS_TRACEARR_CLIENTSECRETFILE: "/run/secrets/tinyauth_tracearr_client_secret"
+      TINYAUTH_OIDC_CLIENTS_TRACEARR_TRUSTEDREDIRECTURIS: "https://${TRACEARR_SUBDOMAIN:-tracearr}.${DOMAIN}/api/v1/auth/oauth2/callback/oidc"
+      TINYAUTH_OIDC_CLIENTS_TRACEARR_NAME: "Tracearr"
+
+  tracearr:
+    depends_on:
+      tinyauth:
+        condition: service_started
+        restart: false
+    environment:
+      OIDC_ISSUER_URL: "https://${TINYAUTH_SUBDOMAIN:-tinyauth}.${DOMAIN}"
+      OIDC_CLIENT_ID: "${TINYAUTH_TRACEARR_CLIENT_ID:?Run ./manage.sh run tracearr oidc to set TINYAUTH_TRACEARR_CLIENT_ID}"
+      # Tracearr can't read it from a file
+      OIDC_CLIENT_SECRET: "${TINYAUTH_TRACEARR_CLIENT_SECRET:?Run ./manage.sh run tracearr oidc to set TINYAUTH_TRACEARR_CLIENT_SECRET}"
+      OIDC_PROVIDER_NAME: "tinyauth"
+      # Trust Traefik's X-Forwarded-* headers, so the callback is https
+      TRUST_PROXY: "true"
+    labels:
+      tinyauth.apps.tracearr.oauth.groups: "${TRACEARR_OIDC_GROUP:-emby_user}"
+
+secrets:
+  tinyauth_tracearr_client_secret:
+    name: tinyauth_tracearr_client_secret
+    file: "../.secret.TINYAUTH_TRACEARR_CLIENT_SECRET.txt"

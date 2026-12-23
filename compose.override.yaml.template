@@ -62,6 +62,7 @@ include:
   # - lldap/compose.pocket-id.yaml
   # - lldap/compose.tinyauth.yaml
   # - lldap/compose.gatus-private.yaml
+  # - macos/compose.yaml #                  | desktop     | macOS desktop |
   # - manyfold/compose.yaml #               | library     | 3d models library |
   # - manyfold/compose.gatus-private.yaml
   # - minecraft/compose.yaml #              | games       | Minecraft |

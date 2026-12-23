@@ -1,0 +1,56 @@
+services:
+  macos:
+    container_name: macos
+    image: ${MACOS_IMAGE:-docker.io/dockurr/macos}:${MACOS_IMAGE_TAG:-latest}
+    profiles: [ "${MACOS_PROFILE:-desktop}" ]
+    extends:
+      file: ../compose.extend.yaml
+      service: "gpu-${USE_GPU:-none}_vpn-${USE_VPN:-false}"
+    restart: unless-stopped
+    stop_grace_period: 2m # Shutting down macOS cleanly takes a while
+    networks:
+      - external
+      - internal
+    depends_on:
+      traefik:
+        condition: service_started
+        restart: false
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "3"
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - "/dev/kvm:/dev/kvm"
+      - "/dev/net/tun:/dev/net/tun"
+    environment:
+      # Default
+      TZ: "${TZ:-Europe/London}"
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      UMASK: "000"
+      # Image
+      VERSION: "${MACOS_VERSION:-15}"
+      CPU_CORES: "${MACOS_CPU_CORES:-2}"
+      RAM_SIZE: "${MACOS_RAM_SIZE:-4G}"
+      DISK_SIZE: "${MACOS_DISK_SIZE:-64G}"
+      GPU: "${MACOS_GPU:-N}"
+    volumes:
+      - "/etc/localtime:/etc/localtime:ro"
+      - "./config:/storage"
+    labels:
+      com.centurylinklabs.watchtower.monitor-only: "true"
+      deunhealth.restart.on.unhealthy: "false" # A forced restart can damage the disk
+      dev.dozzle.url: "https://${MACOS_SUBDOMAIN:-macos}.${DOMAIN}/"
+      homepage.group: "Tools"
+      homepage.name: "macOS"
+      homepage.icon: "apple.png"
+      homepage.href: "https://${MACOS_SUBDOMAIN:-macos}.${DOMAIN}/"
+      homepage.description: "macOS Desktop"
+      traefik.enable: "true"
+      traefik.http.routers.macos.rule: "Host(`${MACOS_SUBDOMAIN:-macos}.${DOMAIN}`)"
+      traefik.http.routers.macos.middlewares: "tinyauth,error-pages"
+      traefik.http.services.macos.loadbalancer.server.port: "8006"
+      ups-power.pause: "true"

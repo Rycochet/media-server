@@ -45,7 +45,7 @@ sudo bash ups-power/ups-power.sh hibernate-test  # Pause, hibernate, and unpause
 
 ## How it decides
 
-**Pausing.** After `UPS_POWER_PAUSE_AFTER` seconds on battery, it pauses the containers labelled `ups-power.pause: "true"`. In this repository those are `tdarr`, `tdarr-node`, `handbrake`, `libretranslate`, `subgen`, `open-webui`, `syncthing`, `kometa`, `titlecardmaker`, `posterizarr`, `webtop` and `windows`. Add or remove the label for your own install in `compose.override.yaml`.
+**Pausing.** After `UPS_POWER_PAUSE_AFTER` seconds on battery, it pauses the containers labelled `ups-power.pause: "true"`. In this repository those are `tdarr`, `tdarr-node`, `handbrake`, `libretranslate`, `subgen`, `open-webui`, `syncthing`, `kometa`, `titlecardmaker`, `posterizarr`, `webtop`, `macos` and `windows`. Add or remove the label for your own install in `compose.override.yaml`.
 
 The watchdogs, `deunhealth` and `watchtower`, are paused first. Docker marks a paused container unhealthy straight away, and `deunhealth` would otherwise restart it, while `watchtower` could replace it with an update. Unpausing goes the other way: everything else first, then it waits for their healthchecks to pass before unpausing the watchdogs.
 

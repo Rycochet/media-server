@@ -641,7 +641,7 @@
       "pluginName": "ffmpegCommandRemoveStreamByProperty",
       "version": "1.0.0",
       "inputsDB": {
-        "valuesToRemove": "mjpeg,mjpg,mpng,png,mov_text,webvtt,ttml,eia_608,dvbsub,dvb_teletext"
+        "valuesToRemove": "mjpeg,mjpg,mpng,bmp,png,mov_text,webvtt,ttml,eia_608,dvbsub,dvb_teletext"
       },
       "id": "BdFekOiO4",
       "position": {
@@ -1100,6 +1100,33 @@
         "variable": "video_pending",
         "condition": "==",
         "value": "true"
+      }
+    },
+    {
+      "name": "Reset Flow Error",
+      "sourceRepo": "Community",
+      "pluginName": "resetFlowError",
+      "version": "1.0.0",
+      "id": "fpsReset1",
+      "position": {
+        "x": 360,
+        "y": 268
+      },
+      "fpEnabled": true
+    },
+    {
+      "name": "Check Framerate (ffprobe)",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "id": "fpsProbe1",
+      "position": {
+        "x": 360,
+        "y": 304
+      },
+      "fpEnabled": true,
+      "inputsDB": {
+        "code": "module.exports = async (args) => {\n  // Second chance for Check Video Framerate, which only reads the ExifTool data.\n  // ExifTool can't open paths of 260+ characters on Windows, but ffprobe can.\n  const maxFps = 35;\n  const toFps = (rate) => {\n    const [num, den = 1] = String(rate || '').split('/').map(Number);\n    return num > 0 && den > 0 ? num / den : 0;\n  };\n  const streams = args.inputFileObj?.ffProbeData?.streams || [];\n  const video = streams.find((stream) => stream.codec_type === 'video'\n    && !stream.disposition?.attached_pic\n    && !['mjpeg', 'png', 'bmp', 'gif'].includes(stream.codec_name));\n  const fps = toFps(video?.avg_frame_rate) || toFps(video?.r_frame_rate);\n\n  if (fps) {\n    args.jobLog(`ffprobe framerate is ${fps}, limit is ${maxFps}`);\n  } else {\n    args.jobLog('No framerate from ffprobe either, re-encoding');\n  }\n\n  return {\n    outputFileObj: args.inputFileObj,\n    outputNumber: fps && fps <= maxFps ? 1 : 2,\n    variables: args.variables,\n  };\n};\n"
       }
     }
   ],
@@ -2090,6 +2117,34 @@
       "target": "s1NgaZHi5",
       "targetHandle": null,
       "id": "eMoreDone"
+    },
+    {
+      "source": "8Vzr4O5ZC",
+      "sourceHandle": "err1",
+      "target": "fpsReset1",
+      "targetHandle": null,
+      "id": "fpsEdge01"
+    },
+    {
+      "source": "fpsReset1",
+      "sourceHandle": "1",
+      "target": "fpsProbe1",
+      "targetHandle": null,
+      "id": "fpsEdge02"
+    },
+    {
+      "source": "fpsProbe1",
+      "sourceHandle": "1",
+      "target": "Nnk5iNEsp",
+      "targetHandle": null,
+      "id": "fpsEdge03"
+    },
+    {
+      "source": "fpsProbe1",
+      "sourceHandle": "2",
+      "target": "xSNOW6uSy",
+      "targetHandle": null,
+      "id": "fpsEdge04"
     }
   ]
 }

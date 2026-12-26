@@ -30,7 +30,7 @@ stateDiagram-v2
 | `ups-power.service` | The systemd unit, installed by `manage.install.sh` |
 | `manage.install.sh` | `./manage.sh run ups-power install [install\|uninstall\|status]` |
 | `manage.hibernate.sh` | `./manage.sh run ups-power hibernate [show\|apply]`: tells the kernel where to resume from. Never reboots |
-| `manage.wakeonlan.sh` | `./manage.sh run ups-power wakeonlan [show\|apply]`: turns on Wake-on-LAN now and for the next boot |
+| `manage.wakeonlan.sh` | `./manage.sh run ups-power wakeonlan [show\|apply]`: turns on Wake-on-LAN now and for the next boot, and makes it the default for every wired card |
 | `ups-wake.sh`, `ups-wake.service` | For the machine with the UPS: wakes the server after an outage |
 | `logs/` | A CSV of every outage, a reading every 10 seconds |
 
@@ -94,7 +94,7 @@ In `.env`, under `##### ups-power #####`. After changing them, restart the servi
 
 1. **Install the service** in `monitor` mode, which only logs: set `UPS_POWER_UPS` in `.env`, then run `./manage.sh run ups-power install`. Check `./manage.sh run ups-power install status` shows a UPS reading.
 2. **Set up hibernation:** `./manage.sh run ups-power hibernate` shows what it will set, `... hibernate apply` writes it. It only takes effect after a reboot.
-3. **Set up Wake-on-LAN:** `./manage.sh run ups-power wakeonlan` shows whether the network card supports it, `... wakeonlan apply` turns it on.
+3. **Set up Wake-on-LAN:** `./manage.sh run ups-power wakeonlan` shows whether the network card supports it, `... wakeonlan apply` turns it on. With NetworkManager it also becomes the default for every wired card, so it stays on if the card is renamed or replaced. A replacement card has a new MAC address, so update `UPS_WAKE_MAC` for `ups-wake.sh` too.
 4. **In the BIOS:**
     - turn on waking by LAN, including from S4. ASUS calls it "Power On By PCI-E"; others call it "Wake on LAN" or "Resume by PCI-E device"
     - turn off "ErP" or "deep sleep", which cut the standby power Wake-on-LAN needs

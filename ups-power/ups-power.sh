@@ -25,7 +25,10 @@
 # counts too, as whatever is between here and the UPS may be running out.
 #
 # A hibernated server can't see the power come back, so something else has to
-# wake it - like ups-wake.sh on the machine with the UPS attached.
+# wake it - like ups-wake.sh on the machine with the UPS attached. This tells
+# that machine how, by broadcasting the MAC addresses of the network cards
+# (ups-wake-register.py) when it starts, every 10 minutes, when it wakes up and
+# before it hibernates.
 
 set -uo pipefail
 
@@ -67,6 +70,10 @@ WATCHDOGS=$(setting UPS_POWER_WATCHDOGS "deunhealth watchtower")
 HEALTHY_WAIT=$(setting UPS_POWER_HEALTHY_WAIT 300)
 FALLBACK=$(setting UPS_POWER_FALLBACK shutdown)
 HIBERNATE_RETRY=$(setting UPS_POWER_HIBERNATE_RETRY 120)
+# Where to register to be woken, or "none", and the key to sign it with
+WAKE_TO=$(setting UPS_POWER_WAKE_TO 255.255.255.255)
+WAKE_KEY=$(setting UPS_POWER_WAKE_KEY "")
+WAKE_EVERY=600
 # For testing: read memory from this file instead of /proc/meminfo
 MEMINFO=$(setting UPS_POWER_MEMINFO /proc/meminfo)
 LABEL=$(setting UPS_POWER_LABEL ups-power.pause)
@@ -229,6 +236,37 @@ is_paused() {
     [ -s "$PAUSED_FILE" ]
 }
 
+# --- Registering to be woken -----------------------------------------------
+
+# Tell the machine with the UPS how to wake this server, or "show" what it says
+register() {
+    UPS_POWER_WAKE_TO=$WAKE_TO UPS_POWER_WAKE_KEY=$WAKE_KEY \
+        timeout 5 python3 "$DIR/ups-wake-register.py" "$@" 2>&1
+}
+
+# Called every time round. There is no answer to say it arrived, and the network
+# may only just be coming up, so it's sent a few times at first.
+register_if_due() {
+    local now=$1 problem
+    [ "$WAKE_TO" != none ] || return 0
+    [ "$REGISTER_FIRST" -gt 0 ] || [ $((now - REGISTERED_AT)) -ge "$WAKE_EVERY" ] || return 0
+    if problem=$(register); then
+        [ -z "$REGISTER_PROBLEM" ] || log "Sent how to wake this server to $WAKE_TO"
+        REGISTER_PROBLEM=""
+        REGISTERED_AT=$now
+        [ "$REGISTER_FIRST" -eq 0 ] || REGISTER_FIRST=$((REGISTER_FIRST - 1))
+    else
+        problem=${problem:-timed out}
+        [ "$REGISTER_PROBLEM" = "$problem" ] || log "Can't register to be woken: $problem"
+        REGISTER_PROBLEM=$problem
+    fi
+}
+
+# Once more before hibernating, in case anything changed
+register_last() {
+    [ "$WAKE_TO" = none ] || register >/dev/null || true
+}
+
 # --- Hibernating -----------------------------------------------------------
 
 # Prints why it should hibernate now, if it should
@@ -265,6 +303,7 @@ hibernate() {
     [ -z "$PROBLEM" ] || return 1
     log "Hibernating: $1"
     [ "$MODE" = run ] || return 0
+    register_last
     sync
     systemctl hibernate >/dev/null 2>&1 || {
         PROBLEM="systemctl hibernate was refused"
@@ -310,6 +349,7 @@ watch_ups() {
     local tried_at=0 tries=0 fell_back=0
     local on_battery lost reason seen
     CSV=""
+    REGISTER_FIRST=5 REGISTERED_AT=0 REGISTER_PROBLEM=starting
     check_settings
     # dry-run keeps its own list of what it would have paused, so it never
     # takes over containers paused for real (like by hibernate-test)
@@ -327,8 +367,10 @@ watch_ups() {
             lost_since=0
             # Woken while still on battery, so it can try once more
             tried_at=0
+            REGISTER_FIRST=5
         fi
         last=$now
+        register_if_due "$now"
 
         if read_ups; then
             seen=mains
@@ -414,6 +456,11 @@ status() {
         echo "UPS $UPS: can't be read"
     fi
     echo "Mode: $MODE"
+    if [ "$WAKE_TO" = none ]; then
+        echo "Registers to be woken: off"
+    else
+        echo "Registers to be woken: $(register show)"
+    fi
     echo "Would pause: $(pause_list | tr '\n' ' ')"
     if is_paused; then
         echo "Paused now: $(tr '\n' ' ' <"$PAUSED_FILE")"
@@ -429,6 +476,7 @@ hibernate_test() {
     read -r -p "This pauses the containers and hibernates the server now. Wake it with the power button. Go ahead? [y/N] " answer
     [[ "$answer" =~ ^[Yy] ]] || exit 0
     pause_all
+    register_last
     sync
     start=$(date +%s)
     log "Hibernating..."

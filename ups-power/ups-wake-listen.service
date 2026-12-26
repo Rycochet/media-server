@@ -1,0 +1,33 @@
+# For the machine the UPS is plugged into, so servers can register themselves
+# with ups-wake (see ups-wake.service, which goes first).
+#
+#   sudo cp ups-wake-listen.py /usr/local/bin/ups-wake-listen.py
+#   sudo cp ups-wake-listen.service /etc/systemd/system/ups-wake-listen.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now ups-wake-listen
+#   journalctl -u ups-wake-listen -f
+#
+# To only accept your own servers, put the UPS_POWER_WAKE_KEY from their .env in
+# /etc/default/ups-wake as UPS_WAKE_KEY=..., and make that file private with
+# "sudo chmod 600 /etc/default/ups-wake". It needs python3.
+[Unit]
+Description=Remember how to wake the servers on this UPS
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/default/ups-wake
+ExecStart=/usr/bin/python3 /usr/local/bin/ups-wake-listen.py
+Restart=always
+RestartSec=10
+# It reads packets from the network, so it only gets to write its own folder
+StateDirectory=ups-wake
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_NETLINK AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

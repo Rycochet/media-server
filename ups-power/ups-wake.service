@@ -6,8 +6,9 @@
 #   sudo systemctl daemon-reload && sudo systemctl enable --now ups-wake
 #   journalctl -u ups-wake -f
 #
-# Use your server's MAC and address. It needs upsc (nut-client) and one of
-# wakeonlan, etherwake or python3.
+# Use your server's MAC and address. With ups-wake-listen.service servers can
+# register themselves, and these are only the fallback. It needs upsc
+# (nut-client) and one of wakeonlan, etherwake or python3.
 [Unit]
 Description=Wake the server after a power outage
 After=network-online.target nut-server.service

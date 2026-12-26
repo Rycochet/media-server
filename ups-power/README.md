@@ -31,7 +31,9 @@ stateDiagram-v2
 | `manage.install.sh` | `./manage.sh run ups-power install [install\|uninstall\|status]` |
 | `manage.hibernate.sh` | `./manage.sh run ups-power hibernate [show\|apply]`: tells the kernel where to resume from. Never reboots |
 | `manage.wakeonlan.sh` | `./manage.sh run ups-power wakeonlan [show\|apply]`: turns on Wake-on-LAN now and for the next boot, and makes it the default for every wired card |
-| `ups-wake.sh`, `ups-wake.service` | For the machine with the UPS: wakes the server after an outage |
+| `ups-wake-register.py` | Run by `ups-power.sh`: tells the machine with the UPS how to wake this server |
+| `ups-wake.sh`, `ups-wake.service` | For the machine with the UPS: wakes the servers after an outage |
+| `ups-wake-listen.py`, `ups-wake-listen.service` | For the machine with the UPS: remembers the servers that register |
 | `logs/` | A CSV of every outage, a reading every 10 seconds |
 
 By hand, as root:
@@ -65,6 +67,15 @@ Before shutting down it unpauses the containers so they can stop cleanly.
 
 **Unpausing.** After `UPS_POWER_RESUME_AFTER` seconds back on mains, counted again from scratch after waking up.
 
+**Knowing what to wake.** The server broadcasts a packet with its name, address and the MAC addresses of all its wired network cards. It does that when the service starts, every 10 minutes, after waking up and just before hibernating, in every mode. `ups-wake-listen.py` on the machine with the UPS picks it up, so neither side needs the other's address, and saves it for `ups-wake.sh`:
+
+- a server that registers again replaces its own MAC addresses, so a new network card is picked up once the server has booted with it
+- any other server is added, and after an outage each one is woken until it has been seen
+- a server is recognised by an ID made from `/etc/machine-id`. Reinstalling changes that, but with the same network cards the new one replaces the old
+- to forget a server, delete its file from `/var/lib/ups-wake/servers`
+
+Anything on the network could send such a packet, so set the same key on both sides: `UPS_POWER_WAKE_KEY` in `.env`, and `UPS_WAKE_KEY` in `/etc/default/ups-wake`. With a key, packets that aren't signed with it are ignored, and so are those from a clock more than 10 minutes out.
+
 **Modes.** `UPS_POWER_MODE` sets how much it does:
 
 | Mode | What it does |
@@ -89,17 +100,19 @@ In `.env`, under `##### ups-power #####`. After changing them, restart the servi
 | `UPS_POWER_LOST_AFTER` | `60` | Seconds without a UPS reading while on battery before hibernating |
 | `UPS_POWER_WATCHDOGS` | `deunhealth watchtower` | Paused first and unpaused last |
 | `UPS_POWER_FALLBACK` | `shutdown` | `shutdown` or `none`, for when hibernating doesn't work |
+| `UPS_POWER_WAKE_KEY` | not signed | Signs what it sends to the machine with the UPS, the same as `UPS_WAKE_KEY` there. `openssl rand -hex 32` makes one |
+| `UPS_POWER_WAKE_TO` | `255.255.255.255` | Where to send it: everything on this network, one address on it, or `none` to not send it |
 
 ## Setting it up
 
 1. **Install the service** in `monitor` mode, which only logs: set `UPS_POWER_UPS` in `.env`, then run `./manage.sh run ups-power install`. Check `./manage.sh run ups-power install status` shows a UPS reading.
 2. **Set up hibernation:** `./manage.sh run ups-power hibernate` shows what it will set, `... hibernate apply` writes it. It only takes effect after a reboot.
-3. **Set up Wake-on-LAN:** `./manage.sh run ups-power wakeonlan` shows whether the network card supports it, `... wakeonlan apply` turns it on. With NetworkManager it also becomes the default for every wired card, so it stays on if the card is renamed or replaced. A replacement card has a new MAC address, so update `UPS_WAKE_MAC` for `ups-wake.sh` too.
+3. **Set up Wake-on-LAN:** `./manage.sh run ups-power wakeonlan` shows whether the network card supports it, `... wakeonlan apply` turns it on. With NetworkManager it also becomes the default for every wired card, so it stays on if the card is renamed or replaced. A replacement card has a new MAC address, which the server registers by itself (step 5).
 4. **In the BIOS:**
     - turn on waking by LAN, including from S4. ASUS calls it "Power On By PCI-E"; others call it "Wake on LAN" or "Resume by PCI-E device"
     - turn off "ErP" or "deep sleep", which cut the standby power Wake-on-LAN needs
     - set "Restore on AC power loss" to "Power On", so the server starts if the UPS runs completely flat
-5. **Install `ups-wake.sh`** on the machine with the UPS, as described in `ups-wake.service`. It only wakes the server after it has seen an outage, so a server you shut down on purpose stays off. It needs `upsc`, `ping`, and one of `wakeonlan`, `etherwake` or `python3`.
+5. **Install `ups-wake.sh` and `ups-wake-listen.py`** on the machine with the UPS, as described in `ups-wake.service` and `ups-wake-listen.service`. Set the key on both sides, then check that `journalctl -u ups-wake` lists the server. `UPS_WAKE_MAC` and `UPS_WAKE_HOST` can name one server by hand, which is used until it registers. It only wakes the server after it has seen an outage, so a server you shut down on purpose stays off. It needs `upsc`, `ping`, and one of `wakeonlan`, `etherwake` or `python3` (which `ups-wake-listen.py` always needs).
 6. **Test it** with the plan below, setting the hibernate limits along the way.
 
 ## Testing plan

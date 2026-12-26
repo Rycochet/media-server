@@ -19,8 +19,9 @@ EnvironmentFile=-/etc/default/ups-wake
 ExecStart=/usr/bin/python3 /usr/local/bin/ups-wake-listen.py
 Restart=always
 RestartSec=10
-# It reads packets from the network, so it only gets to write its own folder
+# It reads packets from the network, so it only gets to write its own folders
 StateDirectory=ups-wake
+LogsDirectory=ups-wake
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

@@ -76,6 +76,22 @@ Before shutting down it unpauses the containers so they can stop cleanly.
 
 Anything on the network could send such a packet, so set the same key on both sides: `UPS_POWER_WAKE_KEY` in `.env`, and `UPS_WAKE_KEY` in `/etc/default/ups-wake`. With a key, packets that aren't signed with it are ignored, and so are those from a clock more than 10 minutes out.
 
+**The audit log** on the machine with the UPS, `/var/log/ups-wake/audit.log`, has a line for every registration, outage and wake:
+
+| Line | When |
+| --- | --- |
+| `register new`, `changed`, `no-change`, `forgot` | A server registered, with its name, address and MAC addresses. `forgot` is one replaced by a reinstalled server |
+| `register refused` | A packet was ignored, and why. Once an hour for each sender and reason, and at most 60 an hour |
+| `power on-battery`, `on-mains` | The start and end of an outage |
+| `wake sent`, `awake` | A server was sent a wake packet, or has been seen. After 10 attempts only every 60th is logged |
+| `start` | One of the services started |
+
+At 1MB it moves to `audit.log.1`, replacing the last one, so it never takes more than 2MB (`UPS_WAKE_LOG_SIZE` in `/etc/default/ups-wake` changes that, in bytes). One server that doesn't change writes about 15KB a day, so that is at least 8 weeks. To see only what changed:
+
+```bash
+grep -hv no-change /var/log/ups-wake/audit.log.1 /var/log/ups-wake/audit.log
+```
+
 **Modes.** `UPS_POWER_MODE` sets how much it does:
 
 | Mode | What it does |

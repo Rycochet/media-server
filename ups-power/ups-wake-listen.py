@@ -9,13 +9,20 @@ ups-wake-register.py broadcasts, and saves each server in
 A server that registers again replaces its own list of MAC addresses, and any
 other server is added. To forget a server, delete its file.
 
+Every registration is written to the audit log, even when nothing changed.
+ups-wake.sh writes to it too.
+
 Settings, in /etc/default/ups-wake or the environment:
   UPS_WAKE_KEY    Only accept packets signed with this, the same as
                   UPS_POWER_WAKE_KEY on the servers (default: accept any)
   UPS_WAKE_PORT   The UDP port (default 3494)
   UPS_WAKE_STATE  Where to save them (default /var/lib/ups-wake)
+  UPS_WAKE_LOG    The audit log (default /var/log/ups-wake/audit.log)
+  UPS_WAKE_LOG_SIZE  Bytes before it moves to audit.log.1, replacing the last
+                  one (default 1048576)
 """
 
+import fcntl
 import hashlib
 import hmac
 import ipaddress
@@ -30,6 +37,10 @@ import time
 KEY = (os.environ.get("UPS_WAKE_KEY") or "").encode()
 PORT = int(os.environ.get("UPS_WAKE_PORT") or 3494)
 SERVERS = os.path.join(os.environ.get("UPS_WAKE_STATE") or "/var/lib/ups-wake", "servers")
+LOG = os.environ.get("UPS_WAKE_LOG") or "/var/log/ups-wake/audit.log"
+LOG_SIZE = int(os.environ.get("UPS_WAKE_LOG_SIZE") or 1048576)
+# Lines an hour for refused packets, so a flood can't push out everything else
+MAX_REFUSED = 60
 # How far apart the clocks can be, so an old signed packet can't be sent again
 MAX_AGE = 600
 MAX_MACS = 16
@@ -46,6 +57,61 @@ class Refused(Exception):
 
 def log(message):
     print(message, flush=True)
+
+
+audit_problem = ""
+
+
+def audit(message):
+    """Add a line to the audit log. ups-wake.sh does the same, so they share a
+    lock. Never fails, as registering matters more."""
+    global audit_problem
+    line = f"{time.strftime('%F %T')} {message}\n"
+    try:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        with open(LOG + ".lock", "w") as lock:
+            for tries in range(50):
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    time.sleep(0.1)
+            else:
+                raise OSError("it is locked")
+            if os.path.exists(LOG) and os.path.getsize(LOG) + len(line) > LOG_SIZE:
+                os.replace(LOG, LOG + ".1")
+            with open(LOG, "a") as file:
+                file.write(line)
+        audit_problem = ""
+    except OSError as error:
+        if str(error) != audit_problem:
+            audit_problem = str(error)
+            log(f"ERROR: Can't write the audit log: {error}")
+
+
+class RefusedLines:
+    """Counts the refused packets in the audit log, by the hour."""
+
+    def __init__(self):
+        self.since = time.monotonic()
+        self.lines = self.left_out = 0
+
+    def next_hour(self):
+        if time.monotonic() - self.since < 3600:
+            return
+        if self.left_out:
+            audit(f"register refused {self.left_out} more left out")
+        self.__init__()
+
+    def add(self, sender, reason):
+        self.next_hour()
+        if self.lines < MAX_REFUSED:
+            self.lines += 1
+            audit(f"register refused {sender} {reason}")
+            return
+        if not self.left_out:
+            audit("register refused too many, leaving out the rest for up to an hour")
+        self.left_out += 1
 
 
 def is_local(address):
@@ -115,7 +181,9 @@ def save(server):
         "macs": " ".join(sorted(set(server["macs"]))),
     }
     old = load(server["id"])
+    summary = f"{new['name']} {new['host']} {new['macs']}"
     if new == old:
+        audit(f"register no-change {summary}")
         return
     others = [name for name in os.listdir(SERVERS) if ID.fullmatch(name) and name != server["id"]]
     if not old and len(others) >= MAX_SERVERS:
@@ -131,8 +199,10 @@ def save(server):
     if old:
         changes = ", ".join(f"{key} from {old.get(key)} to {value}" for key, value in new.items() if old.get(key) != value)
         log(f"{new['name']} changed: {changes}")
+        audit(f"register changed {summary} ({changes})")
     else:
         log(f"New server {new['name']} at {new['host']}, with {new['macs']}")
+        audit(f"register new {summary}")
 
     # The same cards with a new ID are the same server, reinstalled
     for name in others:
@@ -140,16 +210,29 @@ def save(server):
         if set(other.get("macs", "").split()) <= set(server["macs"]):
             os.remove(os.path.join(SERVERS, name))
             log(f"Forgot {other.get('name')} ({name}), as {new['name']} has its network cards now")
+            audit(f"register forgot {other.get('name')} {name}, {new['name']} has its network cards now")
 
 
 def main():
     os.makedirs(SERVERS, exist_ok=True)
     refused = {}
+    recent = {}
+    refused_lines = RefusedLines()
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.bind(("0.0.0.0", PORT))
         log(f"Listening on port {PORT}, " + ("only for signed packets" if KEY else "for any packet, as there is no UPS_WAKE_KEY"))
+        audit("start ups-wake-listen")
         while True:
             packet, (sender, _) = sock.recvfrom(4096)
+            refused_lines.next_hour()
+            # A machine that is on the network twice, like with a cable and Wi-Fi,
+            # gets every broadcast twice
+            before, at = recent.get(sender, (b"", 0))
+            if packet == before and time.monotonic() - at < 5:
+                continue
+            if len(recent) > 100:
+                recent.clear()
+            recent[sender] = (packet, time.monotonic())
             try:
                 save(parse(packet, sender))
             except Refused as error:
@@ -159,6 +242,7 @@ def main():
                 if time.monotonic() - refused.get((sender, str(error)), -3600) >= 3600:
                     refused[(sender, str(error))] = time.monotonic()
                     log(f"Ignored a packet from {sender}: {error}")
+                    refused_lines.add(sender, error)
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 log(f"ERROR: {error}")
 
